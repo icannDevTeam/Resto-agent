@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Culinary AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .font-inter { font-family: 'Inter', sans-serif; }
+        
+        .sidebar-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+            display: none;
+        }
+        
+        .conversation-item.active {
+            background: rgb(239 246 255);
+        }
+        
+        .dark .conversation-item.active {
+            background: rgb(55 65 81);
+        }
+        
+        .dark-mode-toggle {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        
+        .dark-mode-toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .dark-mode-toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+        
+        .dark-mode-toggle {
+            background: #ccc;
+            border-radius: 24px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .dark-mode-toggle input:checked + .dark-mode-toggle::after,
+        .dark-mode-toggle:has(input:checked)::after {
+            transform: translateX(20px);
+        }
+        
+        .dark-mode-toggle input:checked + .dark-mode-toggle,
+        .dark-mode-toggle:has(input:checked) {
+            background: #3b82f6;
+        }
+        
+        .welcome-section {
+            padding: 4rem 2rem 2rem;
+            text-align: center;
+        }
+        
+        .welcome-image {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 2rem;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .welcome-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .bakso-rotating {
+            width: 40px;
+            height: 40px;
+            animation: rotate 3s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .welcome-description {
+            font-size: 1.1rem;
+            color: #6b7280;
+            max-width: 600px;
+            margin: 0 auto 3rem;
+            line-height: 1.6;
+        }
+        
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        
+        .quick-action {
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .quick-action:hover {
+            border-color: #3b82f6;
+        }
+        
+        .chat-footer {
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            padding: 0;
+        }
+        
+        .dark .chat-footer {
+            background: #1f2937;
+            border-top-color: #374151;
+        }
+        
+        .gemini-input-container {
+            display: flex;
+            align-items: flex-end;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 24px;
+            padding: 8px;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .dark .gemini-input-container {
+            background: #374151;
+            border-color: #4b5563;
+        }
+        
+        .gemini-input-container:focus-within {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .input-actions-left,
+        .input-actions-right {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .input-action-button {
+            width: 36px;
+            height: 36px;
+            border-radius: 18px;
+            background: transparent;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: #6b7280;
+        }
+        
+        .input-action-button:hover {
+            background: #e5e7eb;
+        }
+        
+        .dark .input-action-button:hover {
+            background: #4b5563;
+        }
+        
+        .send-action-button {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .send-action-button:hover:not(:disabled) {
+            background: #2563eb;
+        }
+        
+        .send-action-button:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+        
+        .gemini-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            resize: none;
+            font-size: 16px;
+            line-height: 1.5;
+            padding: 8px 0;
+            color: #111827;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .dark .gemini-input {
+            color: #f9fafb;
+        }
+        
+        .input-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        
+        .char-counter {
+            margin: 0;
+        }
+        
+        .icon {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .bouncing-bakso {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            z-index: 1000;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-30px); }
+            60% { transform: translateY(-15px); }
+        }
+        
+        /* Chat messages styles */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            background: #f9fafb;
+        }
+        
+        .dark .chat-container {
+            background: #111827;
+        }
+        
+        .message {
+            margin-bottom: 1.5rem;
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        
+        .user-message {
+            background: #3b82f6;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .ai-message {
+            background: white;
+            color: #111827;
+            margin-right: auto;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .dark .ai-message {
+            background: #1f2937;
+            color: #f9fafb;
+            border-color: #374151;
+        }
+        
+        .location-section {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .dark .location-section {
+            background: #1f2937;
+            border-color: #374151;
+        }
+        
+        .location-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.75rem;
+            align-items: end;
+        }
+        
+        .location-inputs input {
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .location-inputs input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .dark .location-inputs input {
+            background: #374151;
+            border-color: #4b5563;
+            color: #f9fafb;
+        }
+        
+        .dark .location-inputs input:focus {
+            border-color: #3b82f6;
+        }
+        
+        .location-inputs button {
+            padding: 0.75rem 1rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        @media (max-width: 768px) {
+            .location-inputs {
+                grid-template-columns: 1fr;
+            }
+            
+            .quick-actions-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .welcome-title {
+                font-size: 2rem;
+            }
+        }
+        
+        /* Promo suggestion button styles */
+        .promo-suggestion-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1rem;
+            background: #f3f4f6;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .promo-suggestion-btn:hover {
+            background: #e5e7eb;
+            border-color: #d1d5db;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .promo-suggestion-btn {
+            background: #374151;
+            border-color: #4b5563;
+            color: #d1d5db;
+        }
+        
+        .dark .promo-suggestion-btn:hover {
+            background: #4b5563;
+            border-color: #6b7280;
+            color: #f9fafb;
+        }
+        
+        /* Typing dots animation */
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .typing-dots .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3b82f6;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dots .dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+        
+        .typing-dots .dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+        
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+        
+        .dark .typing-dots .dot {
+            background: #60a5fa;
+        }
+        
+        /* Interactive section styles */
+        .interactive-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            border: 2px solid #dee2e6;
+        }
+        
+        .dark .interactive-section {
+            background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+            border-color: #6b7280;
+        }
+        
+        .restaurant-actions {
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .dark .restaurant-actions {
+            background: #1f2937;
+            border-color: #4b5563;
+        }
+        
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            margin: 5px 10px 5px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .photo-btn {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+        }
+        
+        .photo-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        
+        .review-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+        
+        .review-btn:hover {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+    </style>
+</head>
+<body class="font-inter bg-blue-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
+    <!-- Sidebar backdrop for mobile -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    
+    <div class="flex h-screen overflow-hidden">
+        <!-- Left Sidebar -->
+        <aside class="w-56 bg-white dark:bg-gray-800 border-r border-blue-200 dark:border-gray-700 flex flex-col h-full transition-all duration-300" id="sidebar">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                <button class="w-12 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-lg flex items-center justify-center transition-colors duration-200 mx-auto" onclick="newConversation()">
+                    <i data-feather="plus"></i>
+                </button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto">
+                <div class="space-y-1 p-2" id="conversationsList">
+                    <!-- Conversation Items -->
+                    <div class="conversation-item p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-200 active" data-thread-id="1">
+                        <div class="flex justify-between items-center">
+                            <p class="font-medium truncate">Italian restaurants near me...</p>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Today</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">4 messages</span>
+                            <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="conversation-item p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-200" data-thread-id="2">
+                        <div class="flex justify-between items-center">
+                            <p class="font-medium truncate">Pizza Hut Reviews</p>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Yesterday</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">4 messages</span>
+                        </div>
+                    </div>
+                    
+                    <div class="conversation-item p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-200" data-thread-id="3">
+                        <div class="flex justify-between items-center">
+                            <p class="font-medium truncate">McDonald's Photos</p>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">2 days ago</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">6 messages</span>
+                        </div>
+                    </div>
+                    
+                    <div class="conversation-item p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-200" data-thread-id="4">
+                        <div class="flex justify-between items-center">
+                            <p class="font-medium truncate">Chinese Restaurants Search</p>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">3 days ago</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">3 messages</span>
+                        </div>
+                    </div>
+                    
+                    <div class="conversation-item p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors duration-200" data-thread-id="5">
+                        <div class="flex justify-between items-center">
+                            <p class="font-medium truncate">5 Star Reviews Filter</p>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">4 days ago</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">5 messages</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="flex items-center gap-2 text-sm mb-4">
+                    <div class="w-2 h-2 bg-blue-500 rounded-full" id="apiStatus"></div>
+                    <span id="statusText">Guest User • Online</span>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <button class="flex items-center gap-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-200">
+                        <i data-feather="settings"></i>
+                        <span class="text-sm">Settings</span>
+                    </button>
+                    
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">Dark Mode</span>
+                        <label class="dark-mode-toggle">
+                            <input type="checkbox" id="darkModeToggle" class="sr-only">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <div class="main-content-wrapper flex-1 flex flex-col h-full overflow-hidden">
+            <!-- Main Canvas -->
+            <main class="main-canvas flex-1 overflow-y-auto bg-blue-50 dark:bg-gray-900" id="mainCanvas">
+                <!-- Welcome Section (shown when no chat active) -->
+                <div class="welcome-section max-w-3xl mx-auto" id="welcomeSection">
+                    <div class="welcome-image">
+                        🍽️
+                    </div>
+                    <h1 class="welcome-title">Welcome to <span class="bakso-rotating">🍽️</span> Culinary AI</h1>
+                    <p class="welcome-description">Your intelligent restaurant search assistant. Find restaurants, read reviews, view photos, and discover amazing dining experiences.</p>
+                    
+                    <!-- Location Input Section -->
+                    <div class="location-section max-w-2xl mx-auto mb-8">
+                        <h3 class="text-lg font-medium mb-3 flex items-center justify-center gap-2">
+                            <i data-feather="map-pin"></i>
+                            <span id="locationStatus">Set Your Location</span>
+                        </h3>
+                        <div class="location-inputs">
+                            <input type="text" id="locationArea" placeholder="Enter area (e.g., Senopati, SCBD, Jakarta)" class="flex-1">
+                            <button onclick="getCurrentLocation()" class="flex items-center justify-center gap-2" id="locationButton">
+                                <i data-feather="target" class="w-4 h-4"></i>
+                                Use My Location
+                            </button>
+                        </div>
+                        <!-- Hidden coordinates for backend -->
+                        <input type="hidden" id="latitude">
+                        <input type="hidden" id="longitude">
+                    </div>
+                </div>
+                
+                <div class="quick-actions-grid mb-12" id="quickActionsGrid">
+                    <!-- Quick Action Tiles -->
+                    <button class="quick-action bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1" data-action="search-restaurants">
+                        <div class="text-3xl mb-3">🔍</div>
+                        <h3 class="font-medium">Find Restaurants</h3>
+                        <p class="text-sm text-gray-500 mt-2">Italian, Chinese, nearby restaurants</p>
+                    </button>
+                    
+                    <button class="quick-action bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1" data-action="reviews">
+                        <div class="text-3xl mb-3">📝</div>
+                        <h3 class="font-medium">Read Reviews</h3>
+                        <p class="text-sm text-gray-500 mt-2">Customer feedback and ratings</p>
+                    </button>
+                    
+                    <button class="quick-action bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1" data-action="promos">
+                        <div class="text-3xl mb-3">🎯</div>
+                        <h3 class="font-medium">Promos</h3>
+                        <p class="text-sm text-gray-500 mt-2">Special offers and deals</p>
+                    </button>
+                    
+                    <button class="quick-action bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1" data-action="filtered-reviews">
+                        <div class="text-3xl mb-3">⭐</div>
+                        <h3 class="font-medium">Filter Reviews</h3>
+                        <p class="text-sm text-gray-500 mt-2">5-star, 4+ rating filters</p>
+                    </button>
+                    
+                    <button class="quick-action bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1" data-action="location-based">
+                        <div class="text-3xl mb-3">📍</div>
+                        <h3 class="font-medium">Location Search</h3>
+                        <p class="text-sm text-gray-500 mt-2">Near me, specific areas</p>
+                    </button>
+                    
+                    <button class="quick-action bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1" data-action="mixed-content">
+                        <div class="text-3xl mb-3">📝📸</div>
+                        <h3 class="font-medium">Reviews + Photos</h3>
+                        <p class="text-sm text-gray-500 mt-2">Complete restaurant info</p>
+                    </button>
+                </div>
+                
+                <!-- Results Container (shows directly on main page) -->
+                <div class="results-container max-w-6xl mx-auto px-4 hidden" id="resultsContainer">
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100" id="resultsTitle">Results</h2>
+                            <button onclick="clearResults()" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
+                                <i data-feather="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <div id="resultsContent" class="results-content">
+                            <!-- Results will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chat Container (hidden initially - simplified for future use) -->
+                <div class="chat-container hidden" id="chatContainer">
+                    <div id="chatMessages" class="max-w-4xl mx-auto">
+                        <div class="message ai-message">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">AI</div>
+                                <div class="flex-1">
+                                    <p>👋 Hi! I'm your restaurant search assistant powered by Google Places. I can help you find restaurants, cafes, and dining options using real-time data. Use the action tiles above to get started!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Spacer to push footer to bottom -->
+                <div class="flex-1"></div>
+            </main>
+            
+            <!-- Chat Composer -->
+            <footer class="chat-footer">
+                <div class="max-w-4xl mx-auto px-4 py-4">
+                    <div class="gemini-input-container">
+                        <div class="input-actions-left">
+                            <button class="input-action-button" title="Upload document">
+                                <i data-feather="file-plus" class="icon"></i>
+                            </button>
+                        </div>
+                        
+                        <textarea id="messageInput" class="gemini-input" rows="1" placeholder="Try: 'Italian restaurants near me', 'Pizza Hut reviews', 'McDonald's photos'..." maxlength="2000"></textarea>
+                        
+                        <div class="input-actions-right">
+                            <button class="input-action-button" title="Get current location" onclick="getCurrentLocation()">
+                                <i data-feather="map-pin" class="icon"></i>
+                            </button>
+                            <button class="input-action-button" title="Voice input">
+                                <i data-feather="mic" class="icon"></i>
+                            </button>
+                            <button id="sendButton" class="send-action-button" disabled title="Send message" onclick="sendMessage()">
+                                <i data-feather="send" class="icon"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="input-footer">
+                        <p class="char-counter">Enter to send • Shift + Enter for new line</p>
+                        <p class="char-counter"><span id="charCount">0</span>/2000</p>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Bouncing Animation -->
+    <div class="bouncing-bakso" id="bouncingBakso" style="display: none;">
+        🍽️
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let isLoading = false;
+        let currentChatActive = false;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // Check API status on load
+            checkApiStatus();
+            setInterval(checkApiStatus, 30000); // Check every 30 seconds
+
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Initialize character counter
+            updateCharCounter();
+            
+            // Initialize feather icons
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        }
+
+        function setupEventListeners() {
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            const darkModeToggle = document.getElementById('darkModeToggle');
+
+            // Message input events
+            messageInput.addEventListener('input', function() {
+                updateCharCounter();
+                toggleSendButton();
+            });
+
+            messageInput.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    if (!sendButton.disabled) {
+                        sendMessage();
+                    }
+                }
+            });
+
+            // Quick action buttons
+            document.querySelectorAll('.quick-action').forEach(button => {
+                button.addEventListener('click', function() {
+                    const action = this.dataset.action;
+                    handleQuickAction(action);
+                });
+            });
+
+            // Dark mode toggle
+            if (darkModeToggle) {
+                darkModeToggle.addEventListener('change', function() {
+                    document.documentElement.classList.toggle('dark', this.checked);
+                });
+            }
+        }
+
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const statusElement = document.getElementById('apiStatus');
+                const statusText = document.getElementById('statusText');
+                
+                if (response.ok) {
+                    statusElement.className = 'w-2 h-2 bg-green-500 rounded-full';
+                    statusText.textContent = 'Guest User • API Online';
+                } else {
+                    throw new Error('API not responding');
+                }
+            } catch (error) {
+                const statusElement = document.getElementById('apiStatus');
+                const statusText = document.getElementById('statusText');
+                statusElement.className = 'w-2 h-2 bg-red-500 rounded-full';
+                statusText.textContent = 'Guest User • API Offline';
+            }
+        }
+
+        function updateCharCounter() {
+            const messageInput = document.getElementById('messageInput');
+            const charCount = document.getElementById('charCount');
+            if (charCount && messageInput) {
+                charCount.textContent = messageInput.value.length;
+            }
+        }
+
+        function toggleSendButton() {
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            
+            if (sendButton && messageInput) {
+                const hasContent = messageInput.value.trim().length > 0;
+                sendButton.disabled = !hasContent || isLoading;
+            }
+        }
+
+        function handleQuickAction(action) {
+            // Special handling for promos - show interactive prompt
+            if (action === 'promos') {
+                showPromoPrompt();
+                return;
+            }
+
+            const prompts = {
+                'search-restaurants': 'Find Italian restaurants',
+                'reviews': 'Show me reviews for popular restaurants',
+                'filtered-reviews': 'Show me 5 star restaurant reviews',
+                'location-based': 'Find restaurants nearby',
+                'mixed-content': 'Show me restaurant reviews with photos'
+            };
+
+            const prompt = prompts[action];
+            if (prompt) {
+                // Instead of switching to chat, show results directly on landing page
+                showResultsOnLandingPage(prompt, action);
+            }
+        }
+
+        async function showResultsOnLandingPage(prompt, action) {
+            // Enhance prompt with location context
+            const enhancedPrompt = enhancePromptWithLocation(prompt, action);
+            
+            // Show fun loading state
+            showFoodieThinking();
+            setLoading(true);
+
+            try {
+                // Get location if provided
+                const lat = parseFloat(document.getElementById('latitude').value) || null;
+                const lon = parseFloat(document.getElementById('longitude').value) || null;
+                
+                let userLocation = null;
+                if (lat !== null && lon !== null) {
+                    userLocation = { latitude: lat, longitude: lon };
+                }
+
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: enhancedPrompt,
+                        user_location: userLocation
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Show results directly on landing page
+                const actionTitles = {
+                    'search-restaurants': '🔍 Restaurant Search Results',
+                    'reviews': '📝 Restaurant Reviews',
+                    'promos': '🎯 Available Promos & Deals',
+                    'filtered-reviews': '⭐ Filtered Reviews',
+                    'location-based': '📍 Nearby Restaurants',
+                    'mixed-content': '📝📸 Reviews & Photos'
+                };
+
+                showResults(data.response, actionTitles[action] || 'Results');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showResults(`❌ Error: ${error.message}. Make sure your API is running on ${API_BASE}`, 'Error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function enhancePromptWithLocation(prompt, action) {
+            const locationArea = document.getElementById('locationArea').value.trim();
+            
+            if (locationArea) {
+                // If user has specified an area, enhance ALL prompts with location context
+                switch (action) {
+                    case 'search-restaurants':
+                        return `Find restaurants ${prompt} in ${locationArea}`;
+                    case 'location-based':
+                        return `Find restaurants near ${locationArea}`;
+                    case 'reviews':
+                        return `Show reviews for restaurants ${prompt} in ${locationArea} area`;
+                    case 'filtered-reviews':
+                        return `Filter reviews for restaurants ${prompt} in ${locationArea} area`;
+                    case 'promos':
+                        return `Find restaurant promotions and deals ${prompt} in ${locationArea} area`;
+                    case 'mixed-content':
+                        return `${prompt} in ${locationArea} area`;
+                    default:
+                        // For any other action, include location context
+                        return `${prompt} in ${locationArea}`;
+                }
+            }
+            
+            return prompt;
+        }
+
+        function showPromoPrompt() {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            // Show the results section
+            resultsSection.classList.remove('hidden');
+            
+            // Create interactive promo prompt
+            resultsContainer.innerHTML = `
+                <div class="max-w-4xl mx-auto">
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8">
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i data-feather="percent" class="w-8 h-8 text-white"></i>
+                            </div>
+                            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Find Restaurant Promotions</h2>
+                            <p class="text-gray-600 dark:text-gray-300">What type of promotions are you looking for today?</p>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="relative">
+                                <input 
+                                    type="text" 
+                                    id="promoSearchInput"
+                                    placeholder="e.g., free flow, happy hour, birthday discount, BOGO, lunch special..."
+                                    class="w-full px-4 py-3 pl-12 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white text-lg"
+                                    onkeypress="handlePromoSearch(event)"
+                                >
+                                <i data-feather="search" class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                            <button onclick="searchPromoType('free flow')" class="promo-suggestion-btn">
+                                <i data-feather="droplet" class="w-4 h-4 mr-2"></i>
+                                Free Flow
+                            </button>
+                            <button onclick="searchPromoType('happy hour')" class="promo-suggestion-btn">
+                                <i data-feather="clock" class="w-4 h-4 mr-2"></i>
+                                Happy Hour
+                            </button>
+                            <button onclick="searchPromoType('birthday')" class="promo-suggestion-btn">
+                                <i data-feather="gift" class="w-4 h-4 mr-2"></i>
+                                Birthday
+                            </button>
+                            <button onclick="searchPromoType('BOGO')" class="promo-suggestion-btn">
+                                <i data-feather="copy" class="w-4 h-4 mr-2"></i>
+                                Buy 1 Get 1
+                            </button>
+                            <button onclick="searchPromoType('discount')" class="promo-suggestion-btn">
+                                <i data-feather="percent" class="w-4 h-4 mr-2"></i>
+                                Discounts
+                            </button>
+                            <button onclick="searchPromoType('lunch special')" class="promo-suggestion-btn">
+                                <i data-feather="sun" class="w-4 h-4 mr-2"></i>
+                                Lunch Special
+                            </button>
+                            <button onclick="searchPromoType('ladies night')" class="promo-suggestion-btn">
+                                <i data-feather="users" class="w-4 h-4 mr-2"></i>
+                                Ladies Night
+                            </button>
+                            <button onclick="searchPromoType('all promotions')" class="promo-suggestion-btn">
+                                <i data-feather="list" class="w-4 h-4 mr-2"></i>
+                                Show All
+                            </button>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button 
+                                onclick="searchPromoType(document.getElementById('promoSearchInput').value)"
+                                class="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                            >
+                                <i data-feather="search" class="w-5 h-5 mr-2 inline"></i>
+                                Search Promotions
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Re-initialize Feather icons for the new content
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+            
+            // Focus on the input
+            setTimeout(() => {
+                document.getElementById('promoSearchInput').focus();
+            }, 100);
+        }
+
+        function handlePromoSearch(event) {
+            if (event.key === 'Enter') {
+                const searchTerm = event.target.value.trim();
+                if (searchTerm) {
+                    searchPromoType(searchTerm);
+                }
+            }
+        }
+
+        function searchPromoType(promoType) {
+            if (!promoType || promoType.trim() === '') {
+                promoType = 'all promotions';
+            }
+            
+            const locationArea = document.getElementById('locationArea').value.trim();
+            let searchPrompt = `Show me restaurant promotions for ${promoType}`;
+            
+            if (locationArea) {
+                searchPrompt += ` in ${locationArea} area`;
+            }
+            
+            // Now search for the specific promo type
+            showResultsOnLandingPage(searchPrompt, 'promos');
+        }
+
+        function showFoodieThinking() {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            // Show the results section
+            resultsSection.classList.remove('hidden');
+            
+            const thinkingMessages = [
+                "🧠 Checking my foodie brain...",
+                "🔍 Scanning the tastiest spots...",
+                "🍽️ Cooking up some recommendations...",
+                "🎯 Finding the best deals for you...",
+                "💭 My taste buds are tingling...",
+                "🚀 Activating foodie mode...",
+                "🔥 Hunting down the hottest spots..."
+            ];
+            
+            const randomMessage = thinkingMessages[Math.floor(Math.random() * thinkingMessages.length)];
+            
+            resultsContainer.innerHTML = `
+                <div class="max-w-4xl mx-auto text-center py-12">
+                    <div class="relative">
+                        <div class="w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+                            <i data-feather="brain" class="w-10 h-10 text-white"></i>
+                        </div>
+                        <div class="typing-dots absolute -bottom-2 left-1/2 transform -translate-x-1/2">
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                        </div>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">${randomMessage}</h2>
+                    <p class="text-gray-600 dark:text-gray-300">Albert, hold tight! I'm digging up something amazing for you... 🎉</p>
+                </div>
+            `;
+            
+            // Re-initialize Feather icons
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        }
+
+        function showResults(content, title) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const resultsTitle = document.getElementById('resultsTitle');
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsTitle.textContent = title;
+            
+            // Check if content contains HTML
+            const hasHTML = content.includes('<img') || 
+                           content.includes('<div') || 
+                           content.includes('<script>') || 
+                           content.includes('onclick=') ||
+                           content.includes('<h') ||
+                           content.includes('<p') ||
+                           content.includes('photo-gallery') ||
+                           content.includes('photo-grid');
+            
+            if (hasHTML) {
+                resultsContent.innerHTML = content;
+            } else {
+                // Format text content with basic markdown-like styling
+                const formattedContent = content
+                    .replace(/^# (.*$)/gm, '<h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">$1</h2>')
+                    .replace(/^## (.*$)/gm, '<h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-2">$1</h3>')
+                    .replace(/^### (.*$)/gm, '<h4 class="text-base font-medium text-gray-700 dark:text-gray-300 mb-1">$1</h4>')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+                    .replace(/^---$/gm, '<hr class="my-4 border-gray-200 dark:border-gray-700">')
+                    .replace(/\n/g, '<br>');
+                
+                resultsContent.innerHTML = formattedContent;
+            }
+
+            // Show the results container
+            resultsContainer.classList.remove('hidden');
+            
+            // Scroll to results
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function clearResults() {
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.classList.add('hidden');
+        }
+
+        function setPrompt(prompt) {
+            const messageInput = document.getElementById('messageInput');
+            if (messageInput) {
+                messageInput.value = prompt;
+                updateCharCounter();
+                toggleSendButton();
+            }
+        }
+
+        function newConversation() {
+            // Show welcome section, hide chat
+            document.getElementById('welcomeSection').style.display = 'block';
+            document.getElementById('quickActionsGrid').style.display = 'grid';
+            document.getElementById('chatContainer').classList.add('hidden');
+            
+            // Clear chat messages
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = `
+                <div class="message ai-message">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">AI</div>
+                        <div class="flex-1">
+                            <p>👋 Hi! I'm your restaurant search assistant powered by Google Places. I can help you find restaurants, cafes, and dining options using real-time Google data. Try asking me something like "Italian restaurants near me" or "Pizza Hut reviews"!</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            currentChatActive = false;
+        }
+
+        function startChat() {
+            if (!currentChatActive) {
+                // Hide welcome section, show chat
+                document.getElementById('welcomeSection').style.display = 'none';
+                document.getElementById('quickActionsGrid').style.display = 'none';
+                document.getElementById('chatContainer').classList.remove('hidden');
+                currentChatActive = true;
+            }
+        }
+
+        function getCurrentLocation() {
+            const locationButton = document.getElementById('locationButton');
+            const locationStatus = document.getElementById('locationStatus');
+            const locationArea = document.getElementById('locationArea');
+            
+            if (navigator.geolocation) {
+                // Show loading state
+                locationButton.disabled = true;
+                locationButton.innerHTML = '<i data-feather="loader" class="w-4 h-4 animate-spin"></i> Getting Location...';
+                locationStatus.textContent = 'Detecting your location...';
+                
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        
+                        // Store coordinates silently
+                        document.getElementById('latitude').value = lat.toFixed(6);
+                        document.getElementById('longitude').value = lon.toFixed(6);
+                        
+                        // Try to get area name from reverse geocoding
+                        try {
+                            const areaName = await getAreaNameFromCoordinates(lat, lon);
+                            locationArea.value = areaName;
+                            locationStatus.innerHTML = `<i data-feather="map-pin" class="w-4 h-4 inline mr-1"></i>Location: ${areaName}`;
+                            showTemporaryMessage(`📍 Location set to ${areaName}`, 'success');
+                        } catch (error) {
+                            locationArea.value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                            locationStatus.innerHTML = `<i data-feather="map-pin" class="w-4 h-4 inline mr-1"></i>Location detected`;
+                            showTemporaryMessage('📍 Location detected successfully', 'success');
+                        }
+                        
+                        // Reset button
+                        locationButton.disabled = false;
+                        locationButton.innerHTML = '<i data-feather="target" class="w-4 h-4"></i> Use My Location';
+                        feather.replace();
+                    },
+                    (error) => {
+                        locationStatus.textContent = 'Set Your Location';
+                        locationButton.disabled = false;
+                        locationButton.innerHTML = '<i data-feather="target" class="w-4 h-4"></i> Use My Location';
+                        showTemporaryMessage('❌ Could not detect location. Please enter area manually.', 'error');
+                        feather.replace();
+                    }
+                );
+            } else {
+                showTemporaryMessage('❌ Geolocation is not supported by this browser.', 'error');
+            }
+        }
+
+        async function getAreaNameFromCoordinates(lat, lon) {
+            try {
+                // Try to use a reverse geocoding service (you can replace with your preferred service)
+                const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+                const data = await response.json();
+                
+                // Extract meaningful area name
+                if (data.locality) {
+                    return data.locality;
+                } else if (data.city) {
+                    return data.city;
+                } else if (data.principalSubdivision) {
+                    return data.principalSubdivision;
+                } else {
+                    throw new Error('No area name found');
+                }
+            } catch (error) {
+                // Fallback to coordinates if reverse geocoding fails
+                throw error;
+            }
+        }
+
+        function showTemporaryMessage(message, type) {
+            // Create temporary message element
+            const messageEl = document.createElement('div');
+            messageEl.className = `fixed top-4 right-4 px-4 py-2 rounded-lg text-white font-medium z-50 transition-all duration-300 ${
+                type === 'success' ? 'bg-green-500' : 'bg-red-500'
+            }`;
+            messageEl.textContent = message;
+            
+            document.body.appendChild(messageEl);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                messageEl.style.opacity = '0';
+                setTimeout(() => {
+                    if (document.body.contains(messageEl)) {
+                        document.body.removeChild(messageEl);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        async function sendMessage() {
+            if (isLoading) return;
+
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message) return;
+
+            // Start chat if not active
+            startChat();
+
+            // Get location if provided
+            const lat = parseFloat(document.getElementById('latitude').value) || null;
+            const lon = parseFloat(document.getElementById('longitude').value) || null;
+            
+            let userLocation = null;
+            if (lat !== null && lon !== null) {
+                userLocation = { latitude: lat, longitude: lon };
+            }
+
+            // Add user message
+            addMessage(message, 'user-message');
+            messageInput.value = '';
+            updateCharCounter();
+            toggleSendButton();
+
+            // Show loading
+            setLoading(true);
+
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        user_location: userLocation
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                addMessage(data.response, 'ai-message');
+
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(`❌ Error: ${error.message}. Make sure your API is running on ${API_BASE}`, 'ai-message');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function addMessage(text, className) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            
+            // Check if message contains HTML - more comprehensive detection
+            const hasHTML = text.includes('<img') || 
+                           text.includes('<div') || 
+                           text.includes('<script>') || 
+                           text.includes('onclick=') ||
+                           text.includes('<h') ||
+                           text.includes('<p') ||
+                           text.includes('photo-gallery') ||
+                           text.includes('photo-grid');
+            
+            if (className === 'user-message') {
+                messageDiv.innerHTML = `
+                    <div class="flex items-start gap-3 justify-end">
+                        <div class="flex-1 text-right">
+                            <div class="inline-block bg-blue-500 text-white px-4 py-2 rounded-2xl max-w-md">
+                                ${text}
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">U</div>
+                    </div>
+                `;
+            } else {
+                // AI message
+                let content;
+                if (hasHTML) {
+                    content = text;
+                } else {
+                    // Format bot messages with basic markdown-like styling
+                    content = text
+                        .replace(/^# (.*$)/gm, '<h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">$1</h2>')
+                        .replace(/^## (.*$)/gm, '<h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-2">$1</h3>')
+                        .replace(/^### (.*$)/gm, '<h4 class="text-base font-medium text-gray-700 dark:text-gray-300 mb-1">$1</h4>')
+                        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
+                        .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+                        .replace(/^---$/gm, '<hr class="my-4 border-gray-200 dark:border-gray-700">')
+                        .replace(/\n/g, '<br>');
+                }
+                
+                messageDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">AI</div>
+                        <div class="flex-1">
+                            ${content}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            const chatContainer = document.getElementById('chatContainer');
+            if (chatContainer) {
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        function setLoading(loading) {
+            isLoading = loading;
+            const sendButton = document.getElementById('sendButton');
+            const messageInput = document.getElementById('messageInput');
+            
+            if (sendButton) {
+                sendButton.disabled = loading;
+                const icon = sendButton.querySelector('i');
+                if (icon) {
+                    if (loading) {
+                        icon.setAttribute('data-feather', 'loader');
+                        icon.style.animation = 'spin 1s linear infinite';
+                    } else {
+                        icon.setAttribute('data-feather', 'send');
+                        icon.style.animation = '';
+                    }
+                    feather.replace();
+                }
+            }
+            
+            if (messageInput) {
+                messageInput.disabled = loading;
+                messageInput.placeholder = loading ? 'AI is thinking...' : 'Try: \'Italian restaurants near me\', \'Pizza Hut reviews\', \'McDonald\'s photos\'...';
+            }
+            
+            // Show/hide bouncing animation
+            const bouncingBakso = document.getElementById('bouncingBakso');
+            if (bouncingBakso) {
+                bouncingBakso.style.display = loading ? 'block' : 'none';
+                if (loading) {
+                    // Position it randomly
+                    bouncingBakso.style.left = Math.random() * (window.innerWidth - 60) + 'px';
+                    bouncingBakso.style.top = Math.random() * (window.innerHeight - 60) + 'px';
+                }
+            }
+        }
+
+        // Functions for restaurant cards
+        function requestReviews(restaurantName) {
+            setPrompt(`Show me reviews for ${restaurantName}`);
+            sendMessage();
+        }
+
+        function requestPhotos(restaurantName) {
+            setPrompt(`Show me photos of ${restaurantName}`);
+            sendMessage();
+        }
+
+        // Global function for photo modal
+        function openFullImage(url, title) {
+            // Create modal overlay
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center cursor-pointer';
+            modal.style.animation = 'fadeIn 0.3s ease-in-out';
+            
+            // Create close button
+            const closeBtn = document.createElement('div');
+            closeBtn.innerHTML = '✕';
+            closeBtn.className = 'absolute top-4 right-6 text-white text-4xl font-bold cursor-pointer hover:opacity-70 z-10';
+            
+            // Create image container
+            const imgContainer = document.createElement('div');
+            imgContainer.className = 'max-w-[95%] max-h-[95%] flex flex-col items-center';
+            
+            // Create image
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = title;
+            img.className = 'max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl';
+            
+            // Create title
+            const titleDiv = document.createElement('div');
+            titleDiv.textContent = title;
+            titleDiv.className = 'text-white mt-4 text-lg text-center px-4';
+            
+            // Add close functionality
+            const closeModal = () => {
+                modal.style.animation = 'fadeOut 0.2s ease-in-out';
+                setTimeout(() => {
+                    if (document.body.contains(modal)) {
+                        document.body.removeChild(modal);
+                    }
+                }, 200);
+            };
+            
+            modal.onclick = closeModal;
+            closeBtn.onclick = closeModal;
+            
+            // Prevent image click from closing modal
+            imgContainer.onclick = (e) => e.stopPropagation();
+            
+            imgContainer.appendChild(img);
+            imgContainer.appendChild(titleDiv);
+            modal.appendChild(closeBtn);
+            modal.appendChild(imgContainer);
+            document.body.appendChild(modal);
+            
+            // Add CSS animations if not present
+            if (!document.querySelector('#photo-modal-styles')) {
+                const style = document.createElement('style');
+                style.id = 'photo-modal-styles';
+                style.textContent = `
+                    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+                    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+                    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+        // Interactive functions for Google Places API calls
+        async function getRestaurantPhotos(cleanName, restaurantName) {
+            try {
+                showFoodieThinking(`Getting some drool-worthy pics of ${restaurantName}...`);
+                
+                // First search for the restaurant to get place_id
+                const searchResponse = await fetch(`${API_BASE}/search-restaurant?name=${encodeURIComponent(restaurantName)}`);
+                const searchData = await searchResponse.json();
+                
+                if (searchData.place_id) {
+                    // Get photos using place_id
+                    const photosResponse = await fetch(`${API_BASE}/restaurant/${searchData.place_id}/photos`);
+                    const photosData = await photosResponse.json();
+                    
+                    if (photosData && photosData.length > 0) {
+                        let photosHTML = `<div class="photos-section">
+                            <h3>📸 <strong>${restaurantName} Photos</strong></h3>
+                            <div class="photos-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin: 15px 0;">`;
+                        
+                        photosData.slice(0, 6).forEach((photo, index) => {
+                            photosHTML += `<img src="${photo}" alt="${restaurantName} photo ${index + 1}" 
+                                style="width: 100%; height: 200px; object-fit: cover; border-radius: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: transform 0.2s;" 
+                                onmouseover="this.style.transform='scale(1.05)'" 
+                                onmouseout="this.style.transform='scale(1)'">`;
+                        });
+                        
+                        photosHTML += `</div></div>`;
+                        
+                        // Append photos to the result container
+                        const resultsContainer = document.getElementById('resultsContainer');
+                        const photosDiv = document.createElement('div');
+                        photosDiv.innerHTML = photosHTML;
+                        resultsContainer.appendChild(photosDiv);
+                        
+                    } else {
+                        showResults("😅 No photos found for this restaurant, Albert! But I bet the food still looks amazing in person! 📸", `${restaurantName} Photos`);
+                    }
+                } else {
+                    showResults("🔍 Couldn't find this restaurant in Google Places, Albert! Maybe they're keeping a low profile? 😉", `${restaurantName} Photos`);
+                }
+            } catch (error) {
+                console.error('Error getting photos:', error);
+                showResults("😅 Oops! Had trouble getting those pics, Albert. My camera skills need work! 📷", `${restaurantName} Photos`);
+            }
+        }
+
+        async function getRestaurantReviews(cleanName, restaurantName) {
+            try {
+                showFoodieThinking(`Checking what people are saying about ${restaurantName}...`);
+                
+                // First search for the restaurant to get place_id
+                const searchResponse = await fetch(`${API_BASE}/search-restaurant?name=${encodeURIComponent(restaurantName)}`);
+                const searchData = await searchResponse.json();
+                
+                if (searchData.place_id) {
+                    // Get reviews using place_id
+                    const reviewsResponse = await fetch(`${API_BASE}/restaurant/${searchData.place_id}/reviews`);
+                    const reviewsData = await reviewsResponse.json();
+                    
+                    if (reviewsData && reviewsData.reviews && reviewsData.reviews.length > 0) {
+                        let reviewsHTML = `<div class="reviews-section">
+                            <h3>⭐ <strong>${restaurantName} Reviews</strong></h3>
+                            <div class="restaurant-rating" style="margin: 10px 0; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                                <h4>📊 Overall Rating: ${reviewsData.rating} ⭐ (${reviewsData.user_ratings_total} reviews)</h4>
+                            </div>
+                            <div class="reviews-list">`;
+                        
+                        reviewsData.reviews.slice(0, 5).forEach((review, index) => {
+                            const stars = '⭐'.repeat(review.rating);
+                            reviewsHTML += `
+                                <div class="review-item" style="margin: 15px 0; padding: 15px; border: 1px solid #e0e0e0; border-radius: 10px; background: white;">
+                                    <div class="review-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                        <strong>${review.author_name}</strong>
+                                        <span>${stars} (${review.rating}/5)</span>
+                                    </div>
+                                    <p style="color: #666; font-style: italic; margin-bottom: 8px;">${review.relative_time_description}</p>
+                                    <p>${review.text}</p>
+                                </div>`;
+                        });
+                        
+                        reviewsHTML += `</div></div>`;
+                        
+                        // Append reviews to the result container
+                        const resultsContainer = document.getElementById('resultsContainer');
+                        const reviewsDiv = document.createElement('div');
+                        reviewsDiv.innerHTML = reviewsHTML;
+                        resultsContainer.appendChild(reviewsDiv);
+                        
+                    } else {
+                        showResults("🤷‍♂️ No reviews found yet, Albert! Looks like this place is still a hidden gem waiting to be discovered! ⭐", `${restaurantName} Reviews`);
+                    }
+                } else {
+                    showResults("🔍 Couldn't find this restaurant in Google Places, Albert! Maybe they're keeping it mysterious? 🕵️‍♂️", `${restaurantName} Reviews`);
+                }
+            } catch (error) {
+                console.error('Error getting reviews:', error);
+                showResults("😅 Oops! Couldn't grab those reviews, Albert. My gossip network is down! 💬", `${restaurantName} Reviews`);
+            }
+        }
+    </script>
+    
+    <script>
+        // Initialize feather icons when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+# 🔒 SECURITY - Never commit these files!
+.env
+.env.local
+.env.production
+.env.staging
+*.key
+*.pem
+*.p12
+config/secrets.json
+
+# 🐍 Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# 🌐 Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.venv
+venv
+
+# 💻 IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.sublime-project
+.sublime-workspace
+
+# 🖥️ OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 📊 Logs and debugging
+*.log
+logs/
+debug.log
+error.log
+
+# 💾 Database files
+*.db
+*.sqlite3
+*.sql.backup
+dump.sql
+
+# 📦 Node.js (if using any JS tools)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 🔧 Build and deployment
+.pytest_cache/
+.coverage
+.nyc_output
+coverage/
+.cache
+.mypy_cache
+.dmypy.json
+dmypy.json
+
+# 🌍 Temporary files
+*.tmp
+*.temp
+.temp/
+temp/
+
+# 📝 Documentation build
+docs/_build/
+
+# 🚀 Deployment
+.vercel
+.netlify
+.railway
+
+# 🧪 Testing
+.tox/
+.pytest_cache/
+htmlcov/
+
+# 🎯 Project specific
+test_results/
+screenshots/
+uploads/
